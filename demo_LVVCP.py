@@ -28,6 +28,7 @@ from common_utils.utils import bcolors, UINT16MAX, UINT8MAX
 from common_utils.output_generation import SaveColorized, get_file_saver
 from common_utils.utils import check_makedirs, get_logger, log_config, psnr, DictAverager, load_cfg_log, join_dicts
 from common_utils.utils_demo import load_img, load_and_clean_fielname_txt, filnamestr_to_refs, CandOptionsParser, get_data_for_next_run
+from device_utils import get_best_device
 
 import json
 
@@ -128,7 +129,9 @@ def main(args):
     model = LVVCP_Combined_inference(config, logger)
     model.load_sub_models(config, save_path,  SfixedOnly=args.SfixedOnly)
     model.eval()
-    model.cuda()
+    device = args.device if args.device else get_best_device()
+    logger.info(f"Using device: {device}")
+    model.to(device)
     if args.legacy_mode:
         # Restore some legacy settings for better reproducibility
         model.restore_research_code_artifacts()
@@ -139,7 +142,6 @@ def main(args):
         last_seq = [None] # some impossilbe name
         seq_frame = 0
         fn_refs_prev = None
-        device = "cuda"
         dtype = torch.float32
         if args.verify:
             dtype = torch.float64
@@ -314,6 +316,8 @@ if __name__ == '__main__':
 
     parser.add_argument('--legacy_mode' ,type=int, default=1, help='Run in legacy mode for better reproducibility')
 
+    parser.add_argument('--device',type=str, default='', help='Device to use: cuda, mps, cpu (auto-detect if empty)')
+
     parser.add_argument('--verify' ,type=int, default=0, help='Check against saved values')
     parser.add_argument('--verify_save' ,type=int, default=0, help='Model verificatoin - generate new outputs')
 
@@ -323,7 +327,7 @@ if __name__ == '__main__':
         main(args)
     except Exception as e:
         logging.getLogger("main-logger").error(f"Exception occured: {e}")
-        if not sys.platform.startswith("win"):
+        if sys.platform.startswith("linux") and os.path.exists("/dev/shm"):
             s = os.statvfs("/dev/shm")
             logging.getLogger("main-logger").error(f"Free Memory on /dev/shm: {s.f_bfree*s.f_bsize/1024/1024/1024:.3} GB")
         raise

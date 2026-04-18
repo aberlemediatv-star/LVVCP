@@ -92,9 +92,8 @@ class RaftMatcher(torch.nn.Module):
         if not self.raft.fwdbwd:
             raise ValueError(f"RaftMatcher requires that fwdbwd option for RAFT is activated in the config! {config}")
         # md5sum   models/raft-sintel.pth     cc69e5da1f38673ab10d1849859ebe91
-        raft_ckpt = {k.replace('module.',''):v for k,v in torch.load(raft_args.model, map_location='cpu').items() if k.startswith('module') }
+        raft_ckpt = {k.replace('module.',''):v for k,v in torch.load(raft_args.model, map_location='cpu', weights_only=False).items() if k.startswith('module') }
         self.raft.load_state_dict(raft_ckpt)
-        self.raft.cuda()
         self.raft.eval()
 
         self.iters = config['iters']

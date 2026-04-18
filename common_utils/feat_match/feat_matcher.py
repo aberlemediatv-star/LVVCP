@@ -30,6 +30,7 @@ from .feat_matcher_utils import  CostVolume
 # Various Models for feature extraction
 from torchvision import transforms
 import torchvision.models as models
+import warnings
 # Modified Resent Classifiers
 from .resnet import resnet101
 
@@ -259,7 +260,9 @@ class FeatMatcher_ClassVGG16_2LevelOnly(FeatMatcher):
         VGG_FEAT_POS = 15 # ds = 4
         VGG_FEAT_POS = 17 # ds = 8 (incl cnn => 256 feats)
         VGG_FEAT_POS = 22 # ds = 8 (incl cnn => 517 feats)
-        vgg16_model=models.vgg16(pretrained=True)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", category=UserWarning)
+            vgg16_model=models.vgg16(weights=models.VGG16_Weights.IMAGENET1K_V1)
         self._backbones = torch.nn.ModuleList([ vgg16_model.features[:1],
                                                 vgg16_model.features[1:VGG_FEAT_POS] ])
     def feats(self, img):
@@ -279,7 +282,9 @@ class FeatMatcher_ClassVGG16Multi(FeatMatcher):
         VGG_DS2_FEAT128 = 5  # ds = 2 (incl cnn &BN => 128 feats)
         VGG_DS4_FEAT256 = 10 # ds = 4 (incl cnn &BN => 256 feats)
         VGG_DS8_FEAT512 = 17 # ds = 8 (incl cnn &BN => 512 feats)
-        vgg16_model=models.vgg16(pretrained=True)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", category=UserWarning)
+            vgg16_model=models.vgg16(weights=models.VGG16_Weights.IMAGENET1K_V1)
         self._backbones = torch.nn.ModuleList([ 
                             vgg16_model.features[0                  : VGG_DS1_FEAT64  +1],
                             vgg16_model.features[VGG_DS1_FEAT64  +1 : VGG_DS2_FEAT128 +1],
@@ -303,7 +308,9 @@ class FeatMatcher_ClassVGG16bnMulti(FeatMatcher):
         VGG_DS2_FEAT128 = 8  # ds = 2 (incl cnn &BN => 128 feats)
         VGG_DS4_FEAT256 = 15 # ds = 4 (incl cnn &BN => 256 feats)
         VGG_DS8_FEAT512 = 25 # ds = 8 (incl cnn &BN => 512 feats)
-        vgg16bn_model=models.vgg16_bn(pretrained=True)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", category=UserWarning)
+            vgg16bn_model=models.vgg16_bn(weights=models.VGG16_BN_Weights.IMAGENET1K_V1)
         self._backbones = torch.nn.ModuleList([
                             vgg16bn_model.features[0                  : VGG_DS1_FEAT64  +1],
                             vgg16bn_model.features[VGG_DS1_FEAT64  +1 : VGG_DS2_FEAT128 +1],
@@ -332,7 +339,7 @@ class FeatMatcher_RAFT_Basic(FeatMatcher):
         else:
             model_file = config['model_file']
         log_info(f"RAFT backbone loading {model_file}")
-        ckpt = torch.load(model_file)
+        ckpt = torch.load(model_file, map_location='cpu', weights_only=False)
         ckpt_backbone = {k.replace('module.fnet.',''):v for k,v in ckpt.items() if k.startswith('module.fnet')}
         self._backbone.load_state_dict(ckpt_backbone)
         self._backbone = self._backbone
@@ -376,7 +383,9 @@ class FeatMatcher_ClassResNet101_Multi(FeatMatcher):
 class FeatMatcher_DeeplabResNet101_multi(FeatMatcher):
     def __init__(self, fwdbwd, config):
         super(FeatMatcher_DeeplabResNet101_multi,self).__init__(fwdbwd, config)
-        segmentation_backbone = models.segmentation.deeplabv3_resnet101(pretrained=True).backbone
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", category=UserWarning)
+            segmentation_backbone = models.segmentation.deeplabv3_resnet101(weights=models.segmentation.DeepLabV3_ResNet101_Weights.COCO_WITH_VOC_LABELS_V1).backbone
         self._backbone = resnet101(get_intermediate=True)
         incompatible_keys = self._backbone.load_state_dict( segmentation_backbone.state_dict() ,strict=False)
         if incompatible_keys.missing_keys != ['fc.weight', 'fc.bias']:

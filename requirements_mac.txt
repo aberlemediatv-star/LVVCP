@@ -1,0 +1,14 @@
+torch
+torchvision
+scipy
+matplotlib
+tensorboard
+configobj
+scikit-image
+imageio
+imageio-ffmpeg
+gitpython
+h5py
+pandas
+parameterized
+numpy

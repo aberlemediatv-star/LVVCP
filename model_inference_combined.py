@@ -104,7 +104,7 @@ class LVVCP_Combined_inference(torch.nn.Module):
         download_raft_models()
 
         # md5sum   models/raft-sintel.pth     cc69e5da1f38673ab10d1849859ebe91
-        raft_ckpt = {k.replace('module.',''):v for k,v in torch.load(raft_args.model, map_location='cpu').items() if k.startswith('module') }
+        raft_ckpt = {k.replace('module.',''):v for k,v in torch.load(raft_args.model, map_location='cpu', weights_only=False).items() if k.startswith('module') }
         self._raft_model.load_state_dict(raft_ckpt)
         self._raft_iters = config['RaftFlow']['iters']
         self._raft_occl_a1 = config['RaftFlow']['occl_a1']
@@ -124,7 +124,7 @@ class LVVCP_Combined_inference(torch.nn.Module):
             # Sanity checks:
             if not os.path.isfile(config['init_pretrained']):
                 raise ValueError( f"could not find  config['init_pretrained']  '{config['init_pretrained']}'" )
-            checkpoint = torch.load(config['init_pretrained'], map_location='cpu') #first load to CPU RAM
+            checkpoint = torch.load(config['init_pretrained'], map_location='cpu', weights_only=False)
             if not 'version' in checkpoint:
                 raise ValueError(f"entry version not found, possibly incompatible checkpoint")
             if not checkpoint['version'] == 'p2':

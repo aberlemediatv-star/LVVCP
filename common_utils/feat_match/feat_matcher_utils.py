@@ -185,9 +185,11 @@ class CostVolume(torch.nn.Module):
     def _compute_full_cv_w_autocast(self, fmap1:torch.Tensor, fmap2:torch.Tensor):
         """
         Wrapper for CV generation - does not work with TorchScript export
-        This 
         """
-        with (torch.cuda.amp.autocast(True)):
+        if fmap1.is_cuda:
+            with torch.cuda.amp.autocast(True):
+                cv_full_h1w1h2w2 = self._compute_full_cv(fmap1, fmap2)
+        else:
             cv_full_h1w1h2w2 = self._compute_full_cv(fmap1, fmap2)
         return cv_full_h1w1h2w2 
 

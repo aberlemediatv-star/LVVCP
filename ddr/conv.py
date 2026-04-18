@@ -1,6 +1,10 @@
 
 import torch
-from pad2d_op import pad2d, pad2dT
+
+try:
+    from pad2d_op import pad2d, pad2dT
+except (ImportError, RuntimeError, OSError):
+    from pad2d_fallback import pad2d, pad2dT
 
 import numpy as np
 

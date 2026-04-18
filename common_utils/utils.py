@@ -59,7 +59,7 @@ class CUDA_Timer(object):
     def __init__(self, record=True):
 
         self._timers=[]
-        self._do_record = record
+        self._do_record = record and torch.cuda.is_available()
     
     def record_time(self, msg=""):
         if self._do_record:
@@ -86,7 +86,7 @@ class CUDA_Timer(object):
 
             return "\n".join(timing_strs)
         else:
-            return "timing omitted - set Timer.record to True"
+            return "timing omitted - CUDA not available or Timer.record is False"
 
 
 def deepcopy2cpu(dat, idb=None):
@@ -222,8 +222,13 @@ def get_logger(args, filepath=None):
     logger.info(args)
     logger.info(f"Running on Node: '{platform.uname().node}' ")
     logger.info(f"Python executable: '{sys.executable}' ")
-    logger.info(f"Visible GPUs: '{os.environ.get('CUDA_VISIBLE_DEVICES','')}'")
-    logger.info(f"Number of GPUs: {torch.cuda.device_count()}")
+    if torch.cuda.is_available():
+        logger.info(f"Visible GPUs: '{os.environ.get('CUDA_VISIBLE_DEVICES','')}'")
+        logger.info(f"Number of GPUs: {torch.cuda.device_count()}")
+    elif hasattr(torch.backends, 'mps') and torch.backends.mps.is_available():
+        logger.info(f"Apple Silicon MPS device available")
+    else:
+        logger.info(f"No GPU available, using CPU")
     if hasattr(args,'cfg_name'):
         logger.info(f"Base Config: {args.cfg_name}")
     if filepath:
